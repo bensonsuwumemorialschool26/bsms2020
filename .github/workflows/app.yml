@@ -1,0 +1,45 @@
+name: BSMS2020
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o 'BSMS2020.zip*' && cp -r bsms2020/. .
+      - run: npx -y qrcode@1.5.4 -w 600 -o public/qr.png "https://bensonsuwumemorialschool26.github.io/bsms2020/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o 'BSMS2020.zip*' && cp -r bsms2020/. .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: |
+          npm init -y
+          npm i @capacitor/core@7.4.3 @capacitor/cli@7.4.3 @capacitor/android@7.4.3 @capacitor/assets@3.0.5
+          npx cap init BSMS2020 sl.bsms.bsms2020 --web-dir public
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#1a222c' --splashBackgroundColor '#1a222c'
+          cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BSMS2020-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
